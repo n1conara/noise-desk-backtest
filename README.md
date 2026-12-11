@@ -13,7 +13,6 @@ El objetivo no es "encontrar una estrategia ganadora", sino medir con rigor si u
 - [x] Backtest in-sample: 2020-02 → 2026-03 (1,524 sesiones)
 - [x] Suite de tests con `pytest` (155 tests, datos sintéticos) y prueba de mutación reproducible
 - [ ] **Test ciego (out-of-sample):** se ejecutará con datos posteriores a 2026-03-20, sin modificar parámetros
-- [ ] Panel web para visualizar los resultados
 > **Todos los resultados de este documento son in-sample. No son evidencia de rentabilidad futura.**
 
 ## La estrategia que se prueba
@@ -109,7 +108,7 @@ Reality check sobre las 12 variantes (10,000 réplicas): *p* corregido < 0.0001 
 
 ## Cómo ejecutarlo
 
-**Requisitos:** Python 3.10 o superior y las librerías de `requirements.txt`. La suite de tests pasa con pandas 2.2.3 y 3.0.6 (Python 3.12); el workflow de CI está configurado para 3.10 y 3.12.
+**Requisitos:** La suite de tests pasa con pandas 2.2.3 y 3.0.x (Python 3.12 y 3.14) y el CI de GitHub Actions la ejecuta en Python 3.10 y 3.12.
 
 ```bash
 pip install -r requirements.txt
@@ -140,7 +139,7 @@ python noise_desk_backtest.py        # en Windows: py noise_desk_backtest.py
 
 ```bash
 pip install -r requirements-dev.txt
-python -m pytest                                   # 155 tests, ~5 s, sin datos reales
+python -m pytest                                   # 155 tests, ~10 s, sin datos reales
 python -m pytest --cov=noise_desk_backtest         # cobertura de líneas (~95 %)
 python tools/mutation_check.py                     # prueba de mutación (ver abajo)
 ```
@@ -184,6 +183,6 @@ Este proyecto se desarrolló con asistencia de Claude (Anthropic). El motor, los
 
 
 ## Referencias
-
+- Green Giraff3, *"Every Prompt: Claude's $10 Day-Trading Desk"*, Nightly Tea. Fuente de la estrategia «Noise Desk» y de sus reglas operativas.
 - Zarattini, C. & Aziz, A. (2023). *"Can Day Trading Really Be Profitable?"* SSRN 4416622. Opening Range Breakout de 5 minutos sobre QQQ/TQQQ.
 - Zarattini, C., Aziz, A. & Barbon, A. (2024). *"Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY)"*. Swiss Finance Institute Research Paper N° 24-97. SSRN 4824172. (Noise area / intraday momentum.)  

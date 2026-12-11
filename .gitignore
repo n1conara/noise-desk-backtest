@@ -1,0 +1,23 @@
+# Datos del proveedor (restricciones de redistribucion) y salidas del backtest
+data/
+*.csv
+resultado*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node (panel web)
+node_modules/
+dist/
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

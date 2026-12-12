@@ -1,11 +1,12 @@
 # Noise Desk Backtest · NAS100
 
-Backtest en Python de la estrategia intradía Noise Desk (Opening Range Breakout + Noise Area) sobre velas de 1 minuto de NAS100, con modelado de costos de ejecución y controles estadísticos contra el sobreajuste.
+Backtest en Python de la estrategia intradía **Noise Desk** (Opening Range Breakout + Noise Area) sobre velas de 1 minuto de NAS100, con modelado de costos de ejecución y controles estadísticos contra el sobreajuste.
 
-El objetivo no es "encontrar una estrategia ganadora", sino medir con rigor si una estrategia publicada sobrevive a costos reales, retraso de ejecución y sesgo de selección, y reportar el resultado.
+El objetivo no es "encontrar una estrategia ganadora", sino **medir con rigor si una estrategia publicada sobrevive a costos reales, retraso de ejecución y sesgo de selección**, y reportar el resultado.
 
 **Resultado, en una línea:** en la muestra de entrenamiento la variante base tiene una expectancy de **+0.081 R por trade** (IC 95 % [+0.033, +0.129], 1,392 trades) con spread de 1.0 pt; se reduce a +0.032 R con 5 pts de spread y no hay todavía evidencia fuera de muestra.
 
+---
 
 ## Estado del proyecto
 
@@ -13,7 +14,11 @@ El objetivo no es "encontrar una estrategia ganadora", sino medir con rigor si u
 - [x] Backtest in-sample: 2020-02 → 2026-03 (1,524 sesiones)
 - [x] Suite de tests con `pytest` (155 tests, datos sintéticos) y prueba de mutación reproducible
 - [ ] **Test ciego (out-of-sample):** se ejecutará con datos posteriores a 2026-03-20, sin modificar parámetros
+- [x] Panel web en React para visualizar los resultados (`dashboard/`)
+
 > **Todos los resultados de este documento son in-sample. No son evidencia de rentabilidad futura.**
+
+---
 
 ## La estrategia que se prueba
 
@@ -29,6 +34,7 @@ Combina dos ideas de investigación más reglas operativas del artículo de orig
 
 Las reglas del último renglón vienen del artículo, **no** de los papers (ver Referencias).
 
+---
 
 ## Metodología
 
@@ -36,7 +42,7 @@ Lo que distingue a este backtest de un script de "señal → resultado":
 
 1. **Horarios verificados.** Los datos vienen en hora EET; se convierten a UTC y luego a Nueva York con cambio de horario correcto, incluidas las semanas en que EE. UU. y Europa cambian de hora en fechas distintas. Dos chequeos automáticos detienen la interpretación si algo está corrido: (1) no debe haber velas durante la pausa diaria 17:xx NY, (2) el salto de volatilidad de la apertura debe caer a las 09:30 NY en todos los meses.
 2. **Sesiones válidas.** Solo días de mercado cash completos: se excluyen festivos de la NYSE, cierres anticipados y días con menos de 95 % de las velas de 1 min. De 1,589 días candidatos quedan 1,524 sesiones válidas.
-3. **Costos con modelo bid/ask.** El precio de 1 min es el precio medio: la compra entra al ask (mid + S/2) y la venta al bid (mid − S/2); el stop y el target se activan con el lado correcto del libro. El riesgo R se mide con el precio de entrada real. Escenarios de spread: 0 / 1.0 / 2.5 puntos, más un barrido de 0 a 5 con el spread de equilibrio.
+3. **Costos con modelo bid/ask.** El precio de 1 min es el precio medio: la compra entra al *ask* (mid + S/2) y la venta al *bid* (mid − S/2); el stop y el target se activan con el lado correcto del libro. El riesgo R se mide con el precio de entrada real. Escenarios de spread: 0 / 1.0 / 2.5 puntos, más un barrido de 0 a 5 con el spread de equilibrio.
 4. **Ejecución sobre velas de 1 min.** La entrada ocurre en la apertura de la vela siguiente al check. Si stop y target caen en la misma vela, **gana el stop**. Un *gap* a través del stop se llena en la apertura. Slippage opcional en stops.
 5. **Retraso de ejecución.** Se mide el efecto de un retraso de 0 a 15 min entre la señal y el fill (el artículo usa datos retrasados ~10 min).
 6. **Doce variantes comparables:**
@@ -61,18 +67,28 @@ Lo que distingue a este backtest de un script de "señal → resultado":
 9. **Test ciego.** Los trades posteriores a `IN_SAMPLE_END_DATE` se reportan aparte y **no** se usan en ninguna tabla de comparación (hay un test automático que lo comprueba).
 10. **Verificación del motor.** Al arrancar se ejecutan 12 casos fabricados a mano; si alguno falla, el programa se detiene. Además, la suite de `pytest` (ver más abajo) prueba el motor, las sesiones, el cargador, la estadística y el pipeline completo, incluido un **test de causalidad** (alterar o truncar los datos futuros no cambia ningún trade pasado).
 
+---
 
 ## Resultados (in-sample, spread = 1.0 pt)
 
 EV(R) = expectancy neta por trade en múltiplos del riesgo. t(día) = t-stat de la serie de R diarios.
 
-| Variante | Trades | Win rate | EV (R) | IC 95 % | t(día) |
-|---|---:|---:|---:|---|---:|
-| A · ORB solo 10R | 1,485 | 24.2 % | +0.138 | [+0.017, +0.260] | +2.24 |
-| C · Noise solo, stop banda/VWAP | 1,430 | 38.2 % | +0.145 | [+0.060, +0.230] | +3.45 |
-| **E · Desk (base)** | **1,392** | **40.5 %** | **+0.081** | **[+0.033, +0.129]** | **+3.55** |
-| G · Desk sin override | 898 | 41.1 % | +0.071 | [+0.026, +0.117] | +3.13 |
-| J · Desk sin target | 1,391 | 40.5 % | +0.074 | [+0.028, +0.119] | +3.30 |
+| Variante | Trades | Win rate | EV (R) | IC 95 % | t(día) | MaxDD (R) |
+|---|---:|---:|---:|---|---:|---:|
+| A · ORB solo 10R | 1,485 | 24.2 % | +0.138 | [+0.017, +0.260] | +2.24 | 33.1 |
+| B · ORB solo, sin target | 1,485 | 24.2 % | +0.177 | [+0.038, +0.316] | +2.49 | 43.1 |
+| C · Noise solo, stop banda/VWAP | 1,430 | 38.2 % | +0.145 | [+0.060, +0.230] | +3.45 | 13.8 |
+| D · Noise solo sin stop duro | 1,366 | 41.4 % | +0.177 | [+0.055, +0.300] | +2.95 | 27.6 |
+| **E · Desk (base)** | **1,392** | **40.5 %** | **+0.081** | **[+0.033, +0.129]** | **+3.55** | **8.4** |
+| F · Desk sin breakeven | 1,392 | 40.6 % | +0.080 | [+0.032, +0.128] | +3.49 | 9.4 |
+| G · Desk sin override | 898 | 41.1 % | +0.071 | [+0.026, +0.117] | +3.13 | 7.4 |
+| H · Desk target 3R | 1,428 | 40.5 % | +0.084 | [+0.040, +0.127] | +4.06 | 7.5 |
+| I · Desk target 5R | 1,400 | 40.5 % | +0.078 | [+0.033, +0.124] | +3.59 | 8.4 |
+| J · Desk sin target | 1,391 | 40.5 % | +0.074 | [+0.028, +0.119] | +3.30 | 8.4 |
+| K · Desk VM 1.5 | 876 | 42.4 % | +0.068 | [+0.019, +0.118] | +2.71 | 8.7 |
+| L · Desk VM 0.75 | 1,730 | 38.2 % | +0.086 | [+0.035, +0.136] | +3.55 | 16.6 |
+
+MaxDD (R) = drawdown máximo de la serie de trades, en múltiplos de R. La tabla incluye **las 12 variantes**, también las de mayor EV (B y D, +0.177 R), que no se destacan porque tienen drawdowns mucho mayores (43.1 y 27.6 R frente a 8.4 R de la base) e intervalos más anchos. Elegir una variante después de ver estos resultados es justo el sesgo de selección que el reality check intenta medir.
 
 Reality check sobre las 12 variantes (10,000 réplicas): *p* corregido < 0.0001 con spread 0 y 1.0 (ninguna réplica igualó al estadístico observado) y 0.0009 con spread 2.5. Interpretación: **al menos una variante de la familia tiene EV positivo en esta muestra**. El test no dice cuál es la mejor: las diferencias entre E, H, I y J no son significativas (*p* entre 0.26 y 0.72).
 
@@ -83,7 +99,7 @@ Reality check sobre las 12 variantes (10,000 réplicas): *p* corregido < 0.0001 
 - **El filtro de la primera vela no agrega valor.** Los trades que coinciden con la primera vela rinden +0.071 R (898 trades); los de override, +0.099 R (494 trades).
 - **Robustez a fricciones (variante E):**
   - Con spread de hasta 5 pts, el EV sigue positivo (+0.032 R).
-  - Con retraso de 0 / 5 / 10 / 15 min: +0.081 / +0.053 / +0.082 / +0.076 R, con IC 95 % por encima de cero en todos los casos.
+  - Con retraso de 0 / 5 / 10 / 15 min: +0.081 / +0.053 / +0.082 / +0.076 R. Con 1 y 2 min el EV también queda entre +0.05 y +0.07 R. El IC 95 % queda por encima de cero en los seis retrasos (el panel muestra el valor de cada uno).
   - Si los stops se llenaran siempre en el extremo de la vela (cota pesimista): +0.069 R.
 - **El ORB solo es frágil a la ejecución de stops.** Alrededor del 75 % de sus trades termina en stop; con stops llenados en el extremo, A cae de +0.138 a −0.037 R.
 - **Asimetría por dirección (E):** largos +0.128 R (690 trades) contra cortos +0.035 R (702 trades). La diferencia está en el borde de lo estadísticamente significativo; no es concluyente.
@@ -108,7 +124,7 @@ Reality check sobre las 12 variantes (10,000 réplicas): *p* corregido < 0.0001 
 
 ## Cómo ejecutarlo
 
-**Requisitos:** La suite de tests pasa con pandas 2.2.3 y 3.0.x (Python 3.12 y 3.14) y el CI de GitHub Actions la ejecuta en Python 3.10 y 3.12.
+**Requisitos:** Python 3.10 o superior y las librerías de `requirements.txt`. La suite de tests pasa con pandas 2.2.3 y 3.0.x (Python 3.12 y 3.14) y el CI de GitHub Actions la ejecuta en Python 3.10 y 3.12.
 
 ```bash
 pip install -r requirements.txt
@@ -134,6 +150,7 @@ python noise_desk_backtest.py        # en Windows: py noise_desk_backtest.py
 
 **Salidas** (CSV en la carpeta de datos): `NOISEDESK_NAS100_v1_trades.csv`, `_summary.csv`, `_yearly.csv`, `_sensitivity.csv`, `_delay.csv` y, si hay datos posteriores, `_forward.csv`.
 
+---
 
 ## Tests
 
@@ -158,6 +175,20 @@ Los tests usan velas **sintéticas** (random walk, sin ningún edge) y sesiones 
 
 **Prueba de mutación.** `tools/mutation_check.py` introduce 14 bugs a propósito, uno por vez, en una copia del script (p. ej. quitar medio spread al target, hacer que σ incluya el día actual, usar la zona horaria equivocada) y comprueba que la suite falla en cada caso. Un test que no puede fallar no prueba nada; esta es la comprobación de que estos sí.
 
+---
+
+## Panel de resultados
+
+`dashboard/` contiene un visor web (React + Vite) de los CSV que produce el backtest: resumen por variante, sensibilidad al spread, retraso, resultados por año y, cuando exista, el test ciego. No recalcula nada y lee los archivos en el navegador (no se suben a ningún servidor). Al abrirlo muestra **datos de ejemplo** sobre velas sintéticas, marcados como tales; elige tus CSV (`*_summary.csv`, `_sensitivity`, `_delay`, `_yearly`, `_forward`) para verlos.
+
+```bash
+cd dashboard
+npm install
+npm run dev      # abre la dirección que imprime (por defecto http://localhost:5173)
+npm test         # lectura y formato de datos, y render básico (Vitest)
+```
+
+---
 
 ## Estructura
 
@@ -166,7 +197,9 @@ Los tests usan velas **sintéticas** (random walk, sin ningún edge) y sesiones 
 ├── noise_desk_backtest.py   # carga de datos, sesiones, motor, estadística y reportes
 ├── tests/                   # suite pytest (datos sintéticos)
 ├── tools/mutation_check.py  # prueba de mutación reproducible
-├── .github/workflows/       # CI: pytest en Python 3.10 y 3.12
+├── tools/make_demo_data.py  # regenera los CSV de ejemplo del panel
+├── dashboard/               # panel web (React + Vite) con sus propios tests
+├── .github/workflows/       # CI: pytest (Python 3.10 y 3.12) y panel (tests + build)
 ├── pytest.ini
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -176,13 +209,26 @@ Los tests usan velas **sintéticas** (random walk, sin ningún edge) y sesiones 
 
 Módulos internos del script: (1) carga de datos, (2) utilidades de tiempo y chequeos de horario, (3) calendario NYSE y sesiones, (4) ejecución con spread y motor de la estrategia, (5) sizing y estadística, (6) reportes.
 
+---
 
 ## Desarrollo asistido por IA
 
-Este proyecto se desarrolló con asistencia de Claude (Anthropic). El motor, los reportes y los tests se escribieron con asistencia de IA a partir de mis especificaciones; la estructura de evaluación se basa en la de mi backtest anterior (NAS100 v2). Ejecuté el backtest con mis datos, revisé los resultados y tomé las decisiones de evaluación (variantes, reglas del test ciego, qué se reporta y qué no). La corrección del motor se comprueba con el autotest, la suite de `pytest` y la prueba de mutación, que cualquiera puede reproducir con los comandos de la sección "Tests".
+Este proyecto se desarrolló con asistencia de Claude (Anthropic). El motor, los reportes, los tests y el panel web se escribieron con asistencia de IA a partir de mis especificaciones; la estructura de evaluación se basa en la de mi backtest anterior (NAS100 v2). Ejecuté el backtest con mis datos, revisé los resultados y tomé las decisiones de evaluación (variantes, reglas del test ciego, qué se reporta y qué no). La corrección del motor se comprueba con el autotest, la suite de `pytest` y la prueba de mutación, que cualquiera puede reproducir con los comandos de la sección *Tests*.
 
+---
 
 ## Referencias
+
 - Green Giraff3, *"Every Prompt: Claude's $10 Day-Trading Desk"*, Nightly Tea. Fuente de la estrategia «Noise Desk» y de sus reglas operativas.
 - Zarattini, C. & Aziz, A. (2023). *"Can Day Trading Really Be Profitable?"* SSRN 4416622. Opening Range Breakout de 5 minutos sobre QQQ/TQQQ.
-- Zarattini, C., Aziz, A. & Barbon, A. (2024). *"Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY)"*. Swiss Finance Institute Research Paper N° 24-97. SSRN 4824172. (Noise area / intraday momentum.)  
+- Zarattini, C., Aziz, A. & Barbon, A. (2024). *"Beat the Market: An Effective Intraday Momentum Strategy for S&P500 ETF (SPY)"*. Swiss Finance Institute Research Paper N° 24-97. SSRN 4824172. (Noise area / intraday momentum.)
+
+---
+
+## Aviso
+
+Proyecto con fines educativos y de investigación. **No constituye asesoría financiera.** Operar CFDs conlleva un riesgo sustancial de pérdida, y un backtest, por riguroso que sea, no garantiza resultados futuros.
+
+## Licencia
+
+MIT. Ver [LICENSE](LICENSE).

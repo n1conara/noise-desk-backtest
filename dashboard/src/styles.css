@@ -1,0 +1,16 @@
+:root { --bg:#fff; --fg:#1b1f24; --mut:#667; --line:#d8dce1; --acc:#2563eb; --pos:#15803d; --neg:#b91c1c; --warn:#fff4d6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1318; --fg:#e6e9ee; --mut:#9aa3b2; --line:#2a313b; --acc:#6ea0ff; --pos:#4ade80; --neg:#f87171; --warn:#3a3014; } }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.5 system-ui, sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:16px; }
+.banner { background:var(--warn); border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:8px 0; }
+.drop { border:2px dashed var(--line); border-radius:8px; padding:12px; margin:12px 0; color:var(--mut); }
+.tabs button { background:none; border:0; border-bottom:2px solid transparent; color:var(--fg); padding:8px 12px; cursor:pointer; font:inherit; }
+.tabs button.on { border-color:var(--acc); font-weight:600; }
+.table-wrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; }
+th, td { padding:6px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }
+th:first-child, td:first-child { text-align:left; }
+tr.base { background:color-mix(in srgb, var(--acc) 14%, transparent); font-weight:600; }
+.pos { color:var(--pos); } .neg { color:var(--neg); }
+select { background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 8px; }
+label { margin-right:16px; }
